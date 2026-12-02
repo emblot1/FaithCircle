@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Faith Circle · Church admin</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1E2B3A">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,500..700,50..100&family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/fc.css">
+<style>
+body{min-height:100svh}
+.shell{display:grid;grid-template-columns:250px 1fr;min-height:100svh}
+aside{background:var(--ink);color:#D6CFC1;padding:22px 16px;position:sticky;top:0;height:100svh;display:flex;flex-direction:column;gap:6px}
+aside .brand{color:var(--linen);margin:0 8px 6px}aside .brand svg{color:var(--linen)}
+aside .tag{margin:0 8px 18px;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+aside button.navi{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:inherit;text-align:left;font:600 .95rem var(--body);padding:.7rem .8rem;border-radius:10px;cursor:pointer;min-height:44px}
+aside button.navi:hover{background:rgba(255,255,255,.06)}
+aside button.navi[aria-current="page"]{background:rgba(200,146,58,.18);color:#fff}
+aside .count{background:var(--gold);color:#22180A;border-radius:999px;font-size:.75rem;padding:.05rem .5rem}
+aside .foot{margin-top:auto;display:grid;gap:8px}
+aside .foot a,aside .foot button{color:#D6CFC1;font:500 .9rem var(--body);background:none;border:0;text-align:left;padding:.4rem .8rem;cursor:pointer;text-decoration:none}
+aside select{background:#2A3A4D;color:#fff;border-color:#3D5066;min-height:42px;font-size:.9rem;margin-bottom:10px}
+.content{padding:clamp(20px,4vw,44px);max-width:1080px;width:100%}
+.content h1{font-size:clamp(1.8rem,3vw,2.4rem)}
+.sub{color:var(--muted);margin-top:-.2rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:1.4rem 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:1.1rem 1.2rem}
+.stat b{display:block;font:600 2.2rem/1 var(--display);margin-bottom:.35rem}
+.stat span{color:var(--muted);font-size:.88rem}
+.stat.attn b{color:var(--warn)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+th,td{text-align:left;padding:.8rem .9rem;border-bottom:1px solid var(--line);vertical-align:top;font-size:.94rem}
+th{background:var(--parchment);font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+tr:last-child td{border-bottom:0}
+td .acts{display:flex;flex-wrap:wrap;gap:6px}
+td small{color:var(--muted)}
+.sec{margin:1.8rem 0 .7rem;font-size:1.3rem}
+.code{font:600 1.7rem/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;background:var(--parchment);padding:.6rem .9rem;border-radius:10px;display:inline-block}
+.gate{max-width:420px;margin:0 auto;padding:12vh 20px}
+.gate .mark{width:60px;height:60px;color:var(--ink);margin-bottom:1rem}
+.mobilebar{display:none}
+@media(max-width:860px){
+  .shell{grid-template-columns:1fr}
+  aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:12px;gap:4px}
+  aside .brand,aside .tag{display:none}
+  aside button.navi{width:auto;flex:1 1 auto;justify-content:center;gap:.4rem;padding:.55rem .7rem}
+  aside .foot{margin:0;width:100%;display:flex;justify-content:space-between}
+  aside select{order:-1;width:100%}
+  .stats{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}
+  table,thead,tbody,tr,td{display:block}thead{display:none}
+  tr{border-bottom:1px solid var(--line);padding:.4rem 0}td{border:0;padding:.35rem .9rem}
+}
+</style>
+</head>
+<body>
+<div id="app" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="/assets/config.js"></script>
+<script src="/assets/fc.js"></script>
+<script>
+const {sb, $, esc, stars, when, logo, nice} = FC;
+const app = $('#app');
+let me, profile, churches = [], cid = null, view = 'overview', pendingCount = 0;
+const toast = (t, ok) => { const m = $('#msg'); if (m) { m.textContent = t || ''; m.classList.toggle('ok', !!ok); } };
+
+async function boot(){
+  if (!FC.ready) return app.innerHTML = FC.notConnected;
+  const {data:{session}} = await sb.auth.getSession(); me = session?.user;
+  if (!me) return signIn();
+  ({data:profile} = await sb.from('profiles').select('*').eq('id', me.id).maybeSingle());
+  const isAdmin = profile && ((profile.role === 'church_admin' && profile.status === 'approved') || profile.is_site_admin);
+  if (!isAdmin) return app.innerHTML = `<main class="gate"><div class="mark">${logo}</div><h1>No admin access</h1>
+    <p>${esc(me.email)} isn't an admin for a church yet. A church's admin can make you one from the Members page.</p>
+    <a class="btn block" href="/app.html">Go to the app</a><button class="btn ghost block" style="margin-top:.6rem" onclick="sb.auth.signOut().then(boot)">Sign out</button></main>`;
+  if (profile.is_site_admin) { const {data} = await sb.rpc('site_overview'); churches = data || []; }
+  cid = cid || profile.church_id || churches[0]?.id || null;
+  if (profile.is_site_admin && !cid) view = 'site';
+  render();
+}
+
+function signIn(){
+  app.innerHTML = `<main class="gate"><div class="mark">${logo}</div><h1>Church admin</h1><p style="color:var(--ink-2)">Sign in with your Faith Circle account.</p>
+    <form id="sf"><label for="em">Email</label><input id="em" type="email" autocomplete="email" required>
+    <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+    <button class="btn block" style="margin-top:1.1rem">Sign in</button><p id="msg" class="msg" role="alert"></p></form>
+    <p class="hint"><a href="/app.html">New here? Create an account in the app</a></p></main>`;
+  $('#sf').onsubmit = async e => { e.preventDefault();
+    const {error} = await sb.auth.signInWithPassword({email:$('#em').value.trim(), password:$('#pw').value});
+    error ? toast(nice(error)) : boot(); };
+}
+
+function shell(inner){
+  const nav = [['overview','Overview'],['members','Members'],['listings','Listings'],['reviews','Reviews']];
+  if (profile.is_site_admin) nav.push(['site','All churches']);
+  app.innerHTML = `<div class="shell"><aside>
+    <a class="brand" href="/">${logo}Faith Circle</a><div class="tag">Church admin</div>
+    ${profile.is_site_admin && churches.length ? `<label class="sr" for="pick">Church</label><select id="pick">${churches.map(c => `<option value="${c.id}" ${c.id===cid?'selected':''}>${esc(c.name)}${c.status!=='active'?' (paused)':''}</option>`).join('')}</select>` : ''}
+    ${nav.map(([k,l]) => `<button class="navi" data-nav="${k}" ${k===view?'aria-current="page"':''}>${l}${k==='members'&&pendingCount?`<span class="count">${pendingCount}</span>`:''}</button>`).join('')}
+    <div class="foot"><a href="/app.html">Open member app ↗</a><button id="out">Sign out</button></div>
+  </aside><main class="content">${inner}<p id="msg" class="msg" role="alert"></p></main></div>`;
+}
+
+async function render(){
+  if (cid) { const {count} = await sb.from('profiles').select('id', {count:'exact', head:true}).eq('church_id', cid).eq('status','pending'); pendingCount = count || 0; }
+  if (!cid && view !== 'site') return shell(`<h1>No church yet</h1><p>Start one from the member app.</p>`);
+  return ({overview, members, listings, reviews, site})[view]();
+}
+
+/* ---------- Overview ---------- */
+async function overview(){
+  const {data:c} = await sb.from('churches').select('*').eq('id', cid).single();
+  const cnt = async (t, f) => { let q = sb.from(t).select('id', {count:'exact', head:true}); q = f(q); return (await q).count || 0; };
+  const [mem, lst, hid] = await Promise.all([
+    cnt('profiles', q => q.eq('church_id', cid).eq('status','approved')),
+    cnt('contractors', q => q.eq('church_id', cid)),
+    cnt('contractors', q => q.eq('church_id', cid).eq('hidden', true))]);
+  shell(`<h1>${esc(c.name)} ${c.status!=='active'?'<span class="badge suspended">Paused</span>':''}</h1><p class="sub">${esc(c.city || '')} · Circle started ${when(c.created_at)}</p>
+    <div class="stats">
+      <div class="stat"><b>${mem}</b><span>Approved members</span></div>
+      <div class="stat ${pendingCount?'attn':''}"><b>${pendingCount}</b><span>Waiting for approval</span></div>
+      <div class="stat"><b>${lst}</b><span>Business listings</span></div>
+      <div class="stat"><b>${hid}</b><span>Hidden listings</span></div>
+    </div>
+    ${pendingCount ? `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;border-left:4px solid var(--warn)">
+      <span><b>${pendingCount} ${pendingCount>1?'people are':'person is'} waiting to join.</b></span><button class="btn sm" data-nav="members">Review requests</button></div>` : ''}
+    <div class="grid2" style="margin-top:16px">
+      <div class="card"><h2 style="font-size:1.25rem">Invite code</h2><p class="hint" style="margin-bottom:.8rem">Share this with your congregation (bulletin, slides, email).</p>
+        <span class="code" id="code">${esc(c.code)}</span>
+        <div style="display:flex;gap:8px;margin-top:1rem;flex-wrap:wrap"><button class="btn sm" data-act="copy">Copy invite</button><button class="btn danger sm" data-act="newcode">Make a new code</button></div>
+        <p class="hint">A new code stops the old one from working. Existing members aren't affected.</p></div>
+      <form class="card" id="cf"><h2 style="font-size:1.25rem">Church details</h2>
+        <label for="cn">Church name</label><input id="cn" value="${esc(c.name)}" maxlength="120" required>
+        <label for="cc">City</label><input id="cc" value="${esc(c.city || '')}" maxlength="80">
+        <button class="btn sm" style="margin-top:1rem">Save</button></form>
+    </div>`);
+}
+
+/* ---------- Members ---------- */
+async function members(){
+  const {data:rows=[], error} = await sb.from('profiles').select('*').eq('church_id', cid).order('created_at', {ascending:false});
+  const by = s => rows.filter(r => r.status === s);
+  const row = r => `<tr><td><b>${esc(r.full_name || '—')}</b><br><small>${esc(r.email)}</small></td>
+    <td>${r.role==='church_admin'?'<span class="badge admin">Admin</span> ':''}<span class="badge ${r.status}">${r.status}</span></td>
+    <td><small>${when(r.created_at)}</small></td><td><div class="acts">${r.id===me.id && !profile.is_site_admin ? '<small>You</small>' : actions(r)}</div></td></tr>`;
+  const actions = r => {
+    const b = (a, l, cls='quiet') => `<button class="btn ${cls} sm" data-member="${r.id}" data-a="${a}">${l}</button>`;
+    if (r.status === 'pending') return b('approve','Approve','') + b('remove','Decline') + b('block','Block','danger');
+    if (r.status === 'blocked') return b('approve','Unblock') + b('remove','Remove');
+    return (r.role === 'church_admin' ? b('make_member','Remove admin') : b('make_admin','Make admin')) + b('remove','Remove') + b('block','Block','danger');
+  };
+  const table = (list, empty) => list.length ? `<table><thead><tr><th>Person</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table>` : `<p class="empty card">${empty}</p>`;
+  shell(`<h1>Members</h1><p class="sub">Approve people you recognize from your church. Admins can approve members and moderate listings.</p>
+    ${error ? `<p class="msg">${esc(nice(error))}</p>` : ''}
+    <h2 class="sec">Waiting for approval (${by('pending').length})</h2>${table(by('pending'), 'No one is waiting right now.')}
+    <h2 class="sec">Members (${by('approved').length})</h2>${table(by('approved'), 'No members yet.')}
+    ${by('blocked').length ? `<h2 class="sec">Blocked (${by('blocked').length})</h2>${table(by('blocked'), '')}` : ''}`);
+}
+
+/* ---------- Listings ---------- */
+async function listings(){
+  const [{data:rows=[]}, {data:people=[]}] = await Promise.all([
+    sb.from('contractors').select('*, reviews(rating)').eq('church_id', cid).order('created_at', {ascending:false}),
+    sb.from('profiles').select('id,full_name,email').eq('church_id', cid)]);
+  const who = Object.fromEntries((people||[]).map(p => [p.id, p.full_name || p.email]));
+  shell(`<h1>Listings</h1><p class="sub">Hidden listings disappear for members but stay visible to their owner and to admins.</p>
+    ${rows.length ? `<table><thead><tr><th>Business</th><th>Contact</th><th>Reviews</th><th>Actions</th></tr></thead><tbody>
+    ${rows.map(c => `<tr><td><b>${esc(c.business)}</b> ${c.hidden?'<span class="badge hidden">Hidden</span>':''}<br><small>${esc(c.trade)} · listed by ${esc(who[c.user_id] || 'former member')} · ${when(c.created_at)}</small></td>
+      <td><small>${esc(c.phone || '')}<br>${esc(c.email || '')}</small></td>
+      <td>${c.reviews.length ? `<span class="stars">★</span> ${(c.reviews.reduce((a,b)=>a+b.rating,0)/c.reviews.length).toFixed(1)} (${c.reviews.length})` : '<small>None</small>'}</td>
+      <td><div class="acts"><button class="btn quiet sm" data-listing="${c.id}" data-a="${c.hidden?'show':'hide'}">${c.hidden?'Unhide':'Hide'}</button>
+      <button class="btn danger sm" data-listing="${c.id}" data-a="delete">Delete</button></div></td></tr>`).join('')}</tbody></table>`
+    : '<p class="empty card">No listings yet.</p>'}`);
+}
+
+/* ---------- Reviews ---------- */
+async function reviews(){
+  const {data:rows=[], error} = await sb.from('reviews').select('*, contractors!inner(business,church_id)').eq('contractors.church_id', cid).order('created_at', {ascending:false}).limit(200);
+  shell(`<h1>Reviews</h1><p class="sub">Most recent first. Hide anything unkind, off-topic or private.</p>
+    ${error ? `<p class="msg">${esc(nice(error))}</p>` : ''}
+    ${rows.length ? `<table><thead><tr><th>Review</th><th>About</th><th>Actions</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td><span class="stars">${stars(r.rating)}</span> ${r.hidden?'<span class="badge hidden">Hidden</span>':''}<br>${esc(r.body || '')}<br><small>${esc(r.author_name || 'Church member')} · ${when(r.created_at)}</small></td>
+      <td>${esc(r.contractors.business)}</td>
+      <td><div class="acts"><button class="btn quiet sm" data-review="${r.id}" data-a="${r.hidden?'show':'hide'}">${r.hidden?'Unhide':'Hide'}</button>
+      <button class="btn danger sm" data-review="${r.id}" data-a="delete">Delete</button></div></td></tr>`).join('')}</tbody></table>`
+    : '<p class="empty card">No reviews yet.</p>'}`);
+}
+
+/* ---------- Site admin: all churches ---------- */
+async function site(){
+  const {data, error} = await sb.rpc('site_overview'); churches = data || [];
+  const tot = k => churches.reduce((a,c) => a + Number(c[k]), 0);
+  shell(`<h1>All churches</h1><p class="sub">Site-wide view. Only you see this page.</p>
+    <div class="stats"><div class="stat"><b>${churches.length}</b><span>Churches</span></div><div class="stat"><b>${tot('members')}</b><span>Approved members</span></div>
+    <div class="stat"><b>${tot('pending')}</b><span>Pending</span></div><div class="stat"><b>${tot('listings')}</b><span>Listings</span></div></div>
+    ${error ? `<p class="msg">${esc(nice(error))}</p>` : ''}
+    ${churches.length ? `<table><thead><tr><th>Church</th><th>Members</th><th>Listings</th><th>Actions</th></tr></thead><tbody>
+    ${churches.map(c => `<tr><td><b>${esc(c.name)}</b> ${c.status!=='active'?'<span class="badge suspended">Paused</span>':''}<br><small>${esc(c.city||'')} · code ${esc(c.code)} · ${when(c.created_at)}</small></td>
+      <td>${c.members}${Number(c.pending)?` <small>(+${c.pending} pending)</small>`:''}</td><td>${c.listings}</td>
+      <td><div class="acts"><button class="btn sm" data-manage="${c.id}">Manage</button>
+      <button class="btn ${c.status==='active'?'danger':'quiet'} sm" data-church="${c.id}" data-a="${c.status==='active'?'suspended':'active'}">${c.status==='active'?'Pause':'Reactivate'}</button></div></td></tr>`).join('')}</tbody></table>`
+    : '<p class="empty card">No churches yet.</p>'}`);
+}
+
+/* ---------- Events ---------- */
+app.addEventListener('click', async e => {
+  const t = e.target.closest('button,[data-nav]'); if (!t) return;
+  const d = t.dataset; let error;
+  if (d.nav) { view = d.nav; return render(); }
+  if (t.id === 'out') { await sb.auth.signOut(); return boot(); }
+  if (d.manage) { cid = d.manage; view = 'overview'; return render(); }
+  if (d.act === 'copy') {
+    const text = `Join our church on Faith Circle: ${location.origin}/app.html — use code ${$('#code').textContent}`;
+    try { await navigator.clipboard.writeText(text); toast('Invite copied.', true); } catch { prompt('Copy this invite:', text); }
+    return;
+  }
+  if (d.act === 'newcode') { if (!confirm('Make a new code? The old code will stop working.')) return;
+    ({error} = await sb.rpc('admin_update_church', {cid, n:null, c:null, new_code:true})); }
+  if (d.member) { if (['block','remove'].includes(d.a) && !confirm(d.a === 'block' ? 'Block this person from your circle?' : 'Remove this person from your circle?')) return;
+    ({error} = await sb.rpc('admin_member', {target:d.member, action:d.a})); }
+  if (d.listing) { if (d.a === 'delete') { if (!confirm('Delete this listing and all its reviews?')) return; ({error} = await sb.from('contractors').delete().eq('id', d.listing)); }
+    else ({error} = await sb.from('contractors').update({hidden: d.a === 'hide'}).eq('id', d.listing)); }
+  if (d.review) { if (d.a === 'delete') { if (!confirm('Delete this review?')) return; ({error} = await sb.from('reviews').delete().eq('id', d.review)); }
+    else ({error} = await sb.from('reviews').update({hidden: d.a === 'hide'}).eq('id', d.review)); }
+  if (d.church) ({error} = await sb.rpc('site_set_church_status', {cid:d.church, s:d.a}));
+  if (!d.member && !d.listing && !d.review && !d.church && d.act !== 'newcode') return;
+  if (error) return toast(nice(error));
+  if (profile.is_site_admin) { const {data} = await sb.rpc('site_overview'); churches = data || []; }
+  render();
+});
+app.addEventListener('change', e => { if (e.target.id === 'pick') { cid = e.target.value; if (view === 'site') view = 'overview'; render(); } });
+app.addEventListener('submit', async e => {
+  if (e.target.id !== 'cf') return; e.preventDefault();
+  const {error} = await sb.rpc('admin_update_church', {cid, n:$('#cn').value, c:$('#cc').value, new_code:false});
+  if (error) return toast(nice(error));
+  if (profile.is_site_admin) { const {data} = await sb.rpc('site_overview'); churches = data || []; }
+  render().then(() => toast('Saved.', true));
+});
+boot();
+</script>
+</body>
+</html>

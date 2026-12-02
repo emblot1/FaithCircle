@@ -1,0 +1,63 @@
+/* Faith Circle — shared brand styles (landing, member app, admin) */
+:root{
+  --ink:#1E2B3A; --ink-2:#34465A; --muted:#6A7684;
+  --linen:#F7F2E8; --parchment:#EFE5D2; --card:#FFFDF8; --line:#E3D8C3;
+  --gold:#C8923A; --gold-deep:#A87423; --clay:#A9533A; --sage:#6F806A; --sage-2:#A9B79F;
+  --ok:#4F7A52; --warn:#B0702A; --bad:#A33F35;
+  --r:14px; --r-sm:9px;
+  --shadow:0 1px 2px rgba(30,43,58,.06),0 8px 24px -12px rgba(30,43,58,.22);
+  --display:"Fraunces",Georgia,"Times New Roman",serif;
+  --body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--linen);color:var(--ink);font:16px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+img,svg{display:block;max-width:100%}
+a{color:var(--clay)}
+h1,h2,h3,h4{font-family:var(--display);font-weight:600;letter-spacing:-.01em;line-height:1.12;margin:0 0 .4em;font-variation-settings:"SOFT" 60,"opsz" 72}
+p{margin:0 0 1em}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Brand mark */
+.brand{display:inline-flex;align-items:center;gap:.6rem;color:inherit;text-decoration:none;font-family:var(--display);font-weight:600;font-size:1.2rem;letter-spacing:-.01em}
+.brand svg{width:34px;height:34px;flex:none}
+
+/* Buttons & form controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:48px;padding:.75rem 1.3rem;border:0;border-radius:999px;
+  background:var(--ink);color:#fff;font:600 1rem var(--body);text-decoration:none;cursor:pointer;transition:transform .15s ease,background .15s ease,box-shadow .15s ease}
+.btn:hover{background:var(--ink-2);transform:translateY(-1px)}
+.btn:active{transform:none}
+.btn.gold{background:var(--gold);color:#22180A}.btn.gold:hover{background:#D7A24A}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn.ghost:hover{background:rgba(30,43,58,.06)}
+.btn.quiet{background:var(--parchment);color:var(--ink)}.btn.quiet:hover{background:#E6DAC2}
+.btn.danger{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 1.5px currentColor}
+.btn.sm{min-height:36px;padding:.4rem .9rem;font-size:.9rem}
+.btn.block{width:100%}
+.btn[disabled]{opacity:.55;pointer-events:none}
+label{display:block;font-weight:600;font-size:.88rem;margin:.9rem 0 .3rem;color:var(--ink-2)}
+input,select,textarea{width:100%;min-height:48px;padding:.7rem .9rem;border:1.5px solid var(--line);border-radius:var(--r-sm);background:var(--card);color:var(--ink);font:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(200,146,58,.22)}
+textarea{min-height:110px;resize:vertical}
+.hint{font-size:.85rem;color:var(--muted);margin:.3rem 0 0}
+.msg{min-height:1.4em;margin:.6rem 0 0;font-size:.92rem;color:var(--bad)}
+.msg.ok{color:var(--ok)}
+
+/* Cards, chips, badges */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:1.25rem}
+.chip{display:inline-flex;align-items:center;min-height:36px;padding:.35rem .85rem;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink-2);font:600 .88rem var(--body);cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.badge{display:inline-block;padding:.12rem .55rem;border-radius:999px;font-size:.76rem;font-weight:700;letter-spacing:.02em;text-transform:uppercase}
+.badge.pending{background:#F6E3C3;color:#7A4E12}.badge.approved{background:#DDE8D9;color:#2F5532}
+.badge.blocked,.badge.suspended,.badge.hidden{background:#F1D6D1;color:#7D2B22}.badge.admin{background:#E2E6F0;color:#2B3C66}
+.stars{color:var(--gold);letter-spacing:.06em}
+.empty{color:var(--muted);text-align:center;padding:2rem 1rem}
+
+/* Reveal-on-scroll + motion safety */
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .reveal{opacity:1;transform:none}
+}

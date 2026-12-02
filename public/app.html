@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Faith Circle</title>
+<meta name="description" content="Your church's private directory of trusted tradespeople.">
+<meta name="theme-color" content="#1E2B3A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Faith Circle">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,500..700,50..100&family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/fc.css">
+<style>
+body{min-height:100svh;background:var(--linen) radial-gradient(1200px 500px at 110% -10%,#F3DDB0 0,transparent 60%) no-repeat}
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:.5rem;background:var(--ink);color:var(--linen);
+  padding:max(10px,env(safe-area-inset-top)) 16px 10px}
+.top .brand{color:var(--linen);font-size:1.05rem}.top .brand svg{width:30px;height:30px;color:var(--linen)}
+.top .church{font-size:.78rem;opacity:.75;display:block;font-family:var(--body);font-weight:500}
+.top button{background:none;border:0;color:inherit;font:600 .92rem var(--body);padding:.55rem .7rem;border-radius:8px;cursor:pointer;min-height:44px}
+.top button:hover{background:rgba(255,255,255,.08)}
+main{max-width:640px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-inset-bottom))}
+.gate{max-width:440px;margin:0 auto;padding:clamp(40px,10vh,90px) 18px 40px}
+.gate .mark{width:64px;height:64px;margin-bottom:1rem;color:var(--ink)}
+.gate h1{font-size:2.1rem}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--parchment);padding:4px;border-radius:999px;margin:1.2rem 0 .4rem}
+.tabs button{border:0;background:none;min-height:42px;border-radius:999px;font:600 .95rem var(--body);color:var(--ink-2);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.or{display:flex;align-items:center;gap:.8rem;color:var(--muted);font-size:.85rem;margin:1.6rem 0 .6rem}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.search{position:relative}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.search input{padding-left:42px;border-radius:999px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 6px;margin:0 -16px;padding-left:16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.list{display:grid;gap:12px;margin-top:10px}
+.item{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 16px 14px;cursor:pointer;font:inherit;color:inherit;
+  box-shadow:0 1px 2px rgba(30,43,58,.05);transition:transform .15s,box-shadow .15s;position:relative;overflow:hidden}
+.item::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--gold)}
+.item:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.item h3{font-size:1.2rem;margin:0 0 .2rem}
+.item .meta{display:flex;flex-wrap:wrap;gap:.4rem .9rem;font-size:.88rem;color:var(--muted)}
+.trade{font-weight:700;color:var(--clay)}
+.back{display:flex;align-items:center;gap:.3rem;background:none;border:0;color:var(--ink-2);font:600 .95rem var(--body);padding:.4rem 0;cursor:pointer;min-height:44px}
+.detail h1{font-size:2rem;margin-top:.2rem}
+.contact{display:flex;flex-wrap:wrap;gap:10px;margin:1.1rem 0}
+.contact .btn{flex:1 1 auto;white-space:nowrap}
+.review{border-top:1px solid var(--line);padding:14px 0}
+.review header{display:flex;justify-content:space-between;gap:.5rem;font-size:.88rem;color:var(--muted)}
+.review b{color:var(--ink)}
+.rate{display:flex;gap:4px;margin:.3rem 0 .2rem}
+.rate button{background:none;border:0;font-size:2rem;line-height:1;color:var(--line);cursor:pointer;padding:2px;min-width:44px;min-height:44px}
+.rate button.on{color:var(--gold)}
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));box-shadow:0 10px 24px -8px rgba(30,43,58,.55)}
+.sheet{display:grid;gap:4px}
+.sheet .row{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:14px 0;border-bottom:1px solid var(--line)}
+.code{font:600 1.5rem/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;background:var(--parchment);padding:.5rem .8rem;border-radius:10px}
+.setup{max-width:520px;margin:12vh auto}
+</style>
+</head>
+<body>
+<div id="app" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="/assets/config.js"></script>
+<script src="/assets/fc.js"></script>
+<script>
+const {sb, $, esc, stars, avg, when, TRADES, logo, nice} = FC;
+const app = $('#app');
+const PAGE = 30;
+let me = null, profile = null, church = null, state = {q:'', trade:'', rows:[], more:false};
+const show = h => { app.innerHTML = h; scrollTo(0,0); };
+const say = (t, ok) => { const m = $('#msg'); if (m) { m.textContent = t || ''; m.classList.toggle('ok', !!ok); } };
+const busy = (btn, on) => { if (btn) btn.disabled = on; };
+
+function topbar(){
+  const admin = profile?.role === 'church_admin' || profile?.is_site_admin;
+  return `<header class="top"><a class="brand" href="#" data-act="home">${logo}<span>Faith Circle<span class="church">${esc(church?.name || '')}</span></span></a>
+    <div>${admin ? '<button data-act="admin">Admin</button>' : ''}<button data-act="account" aria-label="My account">Account</button></div></header>`;
+}
+
+/* ---------------- Routing ---------------- */
+async function route(){
+  if (!FC.ready) return show(FC.notConnected);
+  const {data:{session}} = await sb.auth.getSession();
+  me = session?.user || null;
+  if (!me) return authView();
+  const {data:p, error} = await sb.from('profiles').select('*').eq('id', me.id).maybeSingle();
+  if (error) return show(`<main class="gate"><p class="msg">${esc(nice(error))}</p></main>`);
+  profile = p || {status:'none'};
+  church = null;
+  if (profile.church_id) ({data:church} = await sb.from('churches').select('*').eq('id', profile.church_id).maybeSingle());
+  if (profile.status === 'pending')  return pendingView();
+  if (profile.status === 'blocked')  return blockedView();
+  if (profile.status !== 'approved' || !church) return joinView();
+  if (church.status !== 'active') return show(`${topbar()}<main><div class="card"><h2>Paused</h2><p>${esc(church.name)}'s circle is paused right now. Please check with your church office.</p></div></main>`);
+  listView(true);
+}
+
+/* ---------------- Sign in / sign up ---------------- */
+function authView(mode = location.hash === '#start' ? 'up' : 'in'){
+  show(`<main class="gate">
+    <div class="mark">${logo}</div>
+    <h1>${mode === 'in' ? 'Welcome back' : 'Join Faith Circle'}</h1>
+    <p style="color:var(--ink-2)">Trusted tradespeople from your own church family.</p>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="${mode==='in'}" data-act="mode" data-v="in">Sign in</button>
+      <button role="tab" aria-selected="${mode==='up'}" data-act="mode" data-v="up">Create account</button>
+    </div>
+    <form id="authf" data-mode="${mode}">
+      ${mode === 'up' ? '<label for="nm">Your name</label><input id="nm" autocomplete="name" required placeholder="First and last name">' : ''}
+      <label for="em">Email</label><input id="em" type="email" autocomplete="email" required>
+      <label for="pw">Password</label><input id="pw" type="password" minlength="6" required autocomplete="${mode==='in'?'current-password':'new-password'}">
+      ${mode === 'up' ? '<p class="hint">At least 6 characters.</p>' : ''}
+      <button class="btn block" style="margin-top:1.2rem">${mode === 'in' ? 'Sign in' : 'Create account'}</button>
+      <p id="msg" class="msg" role="alert"></p>
+    </form>
+    ${mode === 'in' ? '<button class="back" data-act="forgot">Forgot password?</button>' : ''}
+    <p class="hint" style="margin-top:2rem"><a href="/">← About Faith Circle</a></p>
+  </main>`);
+}
+async function submitAuth(f){
+  const btn = f.querySelector('button'), email = $('#em').value.trim(), password = $('#pw').value;
+  busy(btn, true); say('');
+  let r;
+  if (f.dataset.mode === 'in') r = await sb.auth.signInWithPassword({email, password});
+  else r = await sb.auth.signUp({email, password, options:{data:{full_name:$('#nm').value.trim()}, emailRedirectTo: location.origin + '/app.html'}});
+  busy(btn, false);
+  if (r.error) return say(nice(r.error));
+  if (!r.data.session) return say('Check your email for a confirmation link, then come back and sign in.', true);
+  route();
+}
+
+/* ---------------- Join or start a church ---------------- */
+function joinView(){
+  const start = location.hash === '#start';
+  show(`${topbar()}<main class="gate" style="padding-top:28px">
+    <h1>${start ? "Start your church's circle" : 'Find your church'}</h1>
+    <form id="joinf" ${start ? 'hidden' : ''}>
+      <p style="color:var(--ink-2)">Ask a church leader or friend for your church's 6-character code.</p>
+      <label for="code">Church code</label><input id="code" autocomplete="off" autocapitalize="off" maxlength="6" required placeholder="e.g. 7f3a9c">
+      <button class="btn block" style="margin-top:1rem">Join church</button>
+    </form>
+    <div class="or">${start ? 'or join one' : "Church not here yet?"}</div>
+    <button class="btn ghost block" data-act="toggleStart">${start ? 'I have a church code' : "Start your church's circle"}</button>
+    <form id="startf" ${start ? '' : 'hidden'} style="margin-top:1rem">
+      <p style="color:var(--ink-2)">You'll become this church's first admin and get a code to share.</p>
+      <label for="cn">Church name</label><input id="cn" required maxlength="120">
+      <label for="cc">City</label><input id="cc" maxlength="80">
+      <button class="btn gold block" style="margin-top:1rem">Start circle</button>
+    </form>
+    <p id="msg" class="msg" role="alert"></p>
+  </main>`);
+}
+function pendingView(){
+  show(`${topbar()}<main class="gate" style="padding-top:28px"><span class="badge pending">Waiting for approval</span>
+    <h1 style="margin-top:.6rem">Almost in</h1>
+    <p>You've asked to join <b>${esc(church?.name || 'your church')}</b>. A church admin will approve you soon. Check back here anytime.</p>
+    <button class="btn block" data-act="refresh">Check again</button>
+    <button class="btn ghost block" style="margin-top:.6rem" data-act="leave">Use a different code</button></main>`);
+}
+function blockedView(){
+  show(`${topbar()}<main class="gate" style="padding-top:28px"><h1>Access paused</h1><p>Please contact your church office about access to Faith Circle.</p>
+  <button class="btn ghost block" data-act="signout">Sign out</button></main>`);
+}
+
+/* ---------------- Directory ---------------- */
+async function listView(reset){
+  if (reset) state.rows = [];
+  if (!$('#results')) {
+    show(`${topbar()}<main>
+      <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <label class="sr" for="q">Search</label><input id="q" type="search" placeholder="Search names, services, areas" value="${esc(state.q)}"></div>
+      <div class="chips" role="group" aria-label="Filter by trade">
+        ${['', ...TRADES].map(t => `<button class="chip" data-act="trade" data-v="${esc(t)}" aria-pressed="${t === state.trade}">${t || 'All'}</button>`).join('')}
+      </div>
+      <div id="results" class="list"></div><div id="moreBox"></div>
+      <button class="btn gold fab" data-act="add">+ List a business</button></main>`);
+  }
+  let q = sb.from('contractors').select('id,business,trade,service_area,hidden,user_id,reviews(rating)')
+    .order('created_at', {ascending:false}).range(state.rows.length, state.rows.length + PAGE);
+  if (state.trade) q = q.eq('trade', state.trade);
+  const term = state.q.replace(/[%,()*\\]/g, ' ').trim();
+  if (term) q = q.or(`business.ilike.%${term}%,bio.ilike.%${term}%,service_area.ilike.%${term}%`);
+  const {data, error} = await q;
+  if (error) return $('#results').innerHTML = `<p class="msg">${esc(nice(error))}</p>`;
+  state.more = data.length > PAGE;
+  state.rows = state.rows.concat(data.slice(0, PAGE));
+  $('#results').innerHTML = state.rows.map(c => {
+    const a = avg(c.reviews);
+    return `<button class="item" data-act="open" data-id="${c.id}"><h3>${esc(c.business)}</h3>
+      <div class="meta"><span class="trade">${esc(c.trade)}</span>${c.service_area ? `<span>${esc(c.service_area)}</span>` : ''}
+      <span>${a ? `<span class="stars">★</span> ${a} (${c.reviews.length})` : 'No reviews yet'}</span>
+      ${c.hidden ? '<span class="badge hidden">Hidden by admin</span>' : ''}</div></button>`;
+  }).join('') || `<div class="empty"><p><b>No one listed${state.trade ? ' for ' + esc(state.trade) : ''} yet.</b></p><p>Know someone who does good work? Ask them to join with code <b>${esc(church.code)}</b>.</p></div>`;
+  $('#moreBox').innerHTML = state.more ? '<button class="btn quiet block" style="margin-top:12px" data-act="more">Show more</button>' : '';
+}
+
+async function detailView(id){
+  const {data:c, error} = await sb.from('contractors').select('*, reviews(id,rating,body,author_name,user_id,hidden,created_at)').eq('id', id).single();
+  if (error) return say(nice(error));
+  const mine = c.user_id === me.id, reviewed = c.reviews.some(r => r.user_id === me.id);
+  const rv = c.reviews.sort((a,b) => b.created_at.localeCompare(a.created_at));
+  const a = avg(rv);
+  show(`${topbar()}<main class="detail">
+    <button class="back" data-act="home">‹ All businesses</button>
+    <span class="trade">${esc(c.trade)}</span>${c.hidden ? ' <span class="badge hidden">Hidden by admin</span>' : ''}
+    <h1>${esc(c.business)}</h1>
+    <p style="color:var(--muted)">${a ? `<span class="stars">${stars(Math.round(a))}</span> ${a} · ${rv.length} review${rv.length>1?'s':''}` : 'No reviews yet'}${c.service_area ? ' · ' + esc(c.service_area) : ''}</p>
+    <div class="contact">${c.phone ? `<a class="btn" href="tel:${esc(c.phone.replace(/[^\d+]/g,''))}">Call ${esc(c.phone)}</a>` : ''}${c.email ? `<a class="btn ghost" href="mailto:${esc(c.email)}">Email</a>` : ''}</div>
+    ${c.bio ? `<div class="card"><p style="margin:0;white-space:pre-line">${esc(c.bio)}</p></div>` : ''}
+    ${mine ? `<div style="display:flex;gap:10px;margin-top:14px"><button class="btn quiet sm" data-act="edit" data-id="${c.id}">Edit listing</button><button class="btn danger sm" data-act="delListing" data-id="${c.id}">Remove</button></div>` : ''}
+    <h2 style="font-size:1.5rem;margin-top:2rem">From your church family</h2>
+    ${rv.map(r => `<div class="review"><header><span><b>${esc(r.author_name || 'Church member')}</b> · ${when(r.created_at)}</span>
+      <span class="stars" aria-label="${r.rating} of 5 stars">${stars(r.rating)}</span></header>
+      ${r.body ? `<p style="margin:.4rem 0 0;white-space:pre-line">${esc(r.body)}</p>` : ''}
+      ${r.user_id === me.id ? `<button class="back" style="font-size:.85rem" data-act="delReview" data-id="${r.id}" data-c="${c.id}">Delete my review</button>` : ''}</div>`).join('')
+      || '<p class="empty" style="text-align:left;padding:.5rem 0">No reviews yet.</p>'}
+    ${!mine && !reviewed && !c.hidden ? `<form id="revf" data-id="${c.id}" class="card" style="margin-top:1.2rem">
+      <h3 style="font-size:1.2rem">Worked with them?</h3>
+      <div class="rate" role="radiogroup" aria-label="Rating">${[1,2,3,4,5].map(n => `<button type="button" role="radio" aria-checked="false" aria-label="${n} star${n>1?'s':''}" data-act="rate" data-v="${n}">★</button>`).join('')}</div>
+      <label for="rb">How did it go?</label><textarea id="rb" maxlength="1500" placeholder="What did they do, and would you hire them again?"></textarea>
+      <button class="btn block" style="margin-top:.8rem">Post review</button><p id="msg" class="msg" role="alert"></p></form>` : ''}
+    <p id="msg" class="msg" role="alert"></p>
+  </main>`);
+}
+
+async function formView(id){
+  let c = {trade: TRADES[0]};
+  if (id) ({data:c} = await sb.from('contractors').select('*').eq('id', id).single());
+  show(`${topbar()}<main>
+    <button class="back" data-act="${id ? 'open' : 'home'}" data-id="${id || ''}">‹ Back</button>
+    <h1 style="font-size:2rem">${id ? 'Edit your listing' : 'List a business'}</h1>
+    <p style="color:var(--ink-2)">Only approved members of ${esc(church.name)} will see this.</p>
+    <form id="bizf" data-id="${id || ''}">
+      <label for="b">Business name</label><input id="b" required maxlength="120" value="${esc(c.business)}">
+      <label for="t">Trade</label><select id="t">${TRADES.map(t => `<option ${t===c.trade?'selected':''}>${t}</option>`).join('')}</select>
+      <label for="ph">Phone</label><input id="ph" type="tel" autocomplete="tel" maxlength="30" value="${esc(c.phone)}">
+      <label for="ce">Email</label><input id="ce" type="email" maxlength="120" value="${esc(c.email)}">
+      <label for="sa">Service area</label><input id="sa" maxlength="120" placeholder="e.g. Vancouver & Camas" value="${esc(c.service_area)}">
+      <label for="bio">About the work</label><textarea id="bio" maxlength="1000" placeholder="What you do, how long you've done it, anything people should know">${esc(c.bio)}</textarea>
+      <button class="btn block" style="margin-top:1.2rem">${id ? 'Save changes' : 'Publish listing'}</button>
+      <p id="msg" class="msg" role="alert"></p>
+    </form></main>`);
+}
+
+function accountView(){
+  show(`${topbar()}<main><button class="back" data-act="home">‹ Back</button><h1 style="font-size:2rem">Your account</h1>
+    <form id="namef" class="card"><label for="nm" style="margin-top:0">Display name (shown on your reviews)</label><input id="nm" maxlength="80" value="${esc(profile.full_name)}">
+      <button class="btn sm" style="margin-top:.8rem">Save name</button><p id="msg" class="msg" role="alert"></p></form>
+    <div class="sheet" style="margin-top:1rem">
+      <div class="row"><span>Signed in as</span><b>${esc(me.email)}</b></div>
+      ${church ? `<div class="row"><span>Church</span><b>${esc(church.name)}</b></div>
+      <div class="row"><span>Invite code<br><small class="hint">Share it with people from your church</small></span><span class="code">${esc(church.code)}</span></div>` : ''}
+    </div>
+    <div style="display:grid;gap:10px;margin-top:1.5rem">
+      ${church ? '<button class="btn ghost" data-act="install">How to install on your phone</button>' : ''}
+      <button class="btn quiet" data-act="signout">Sign out</button>
+      ${church && profile.role !== 'church_admin' ? '<button class="btn danger" data-act="leave">Leave this church</button>' : ''}
+    </div>
+    <div id="installTip" class="card" hidden style="margin-top:1rem"><p><b>iPhone:</b> open this page in Safari, tap Share, then “Add to Home Screen.”</p><p style="margin:0"><b>Android or computer:</b> open in Chrome or Edge and choose “Install app” from the menu.</p></div>
+  </main>`);
+}
+
+/* ---------------- Events ---------------- */
+let rating = 0, searchTimer;
+app.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const {act, id, v} = el.dataset;
+  if (el.tagName === 'A') e.preventDefault();
+  if (act === 'mode') { history.replaceState(null,'', v === 'up' ? '#start' : '#'); authView(v); }
+  if (act === 'forgot') { const em = $('#em').value.trim(); if (!em) return say('Enter your email above first.');
+    const {error} = await sb.auth.resetPasswordForEmail(em, {redirectTo: location.origin + '/app.html'}); say(error ? nice(error) : 'Password reset email sent.', !error); }
+  if (act === 'home') { location.hash = ''; route(); }
+  if (act === 'admin') location.href = '/admin.html';
+  if (act === 'account') accountView();
+  if (act === 'install') $('#installTip').hidden = false;
+  if (act === 'refresh') route();
+  if (act === 'toggleStart') { location.hash = location.hash === '#start' ? '' : '#start'; joinView(); }
+  if (act === 'leave') { if (confirm('Leave this church?')) { await sb.rpc('leave_church'); route(); } }
+  if (act === 'signout') { await sb.auth.signOut(); location.hash = ''; route(); }
+  if (act === 'trade') { state.trade = v; document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.v === v)); listView(true); }
+  if (act === 'more') listView(false);
+  if (act === 'open') id ? detailView(id) : route();
+  if (act === 'add') formView();
+  if (act === 'edit') formView(id);
+  if (act === 'delListing') { if (confirm('Remove your listing and its reviews?')) { const {error} = await sb.from('contractors').delete().eq('id', id); error ? say(nice(error)) : route(); } }
+  if (act === 'delReview') { const {error} = await sb.from('reviews').delete().eq('id', id); error ? say(nice(error)) : detailView(el.dataset.c); }
+  if (act === 'rate') { rating = +v; document.querySelectorAll('.rate button').forEach(b => { const on = +b.dataset.v <= rating; b.classList.toggle('on', on); b.setAttribute('aria-checked', +b.dataset.v === rating); }); }
+});
+app.addEventListener('input', e => { if (e.target.id === 'q') { clearTimeout(searchTimer); searchTimer = setTimeout(() => { state.q = e.target.value; listView(true); }, 300); } });
+app.addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, btn = f.querySelector('button:not([type=button])');
+  if (f.id === 'authf') return submitAuth(f);
+  busy(btn, true); let error;
+  if (f.id === 'joinf')  ({error} = await sb.rpc('join_church', {c: $('#code').value}));
+  if (f.id === 'startf') ({error} = await sb.rpc('create_church', {n: $('#cn').value, c: $('#cc').value}));
+  if (f.id === 'namef')  { ({error} = await sb.rpc('set_my_name', {n: $('#nm').value})); busy(btn, false); if (!error) { profile.full_name = $('#nm').value.trim(); return say('Saved.', true); } }
+  if (f.id === 'revf') {
+    if (!rating) { busy(btn, false); return say('Tap the stars to choose a rating.'); }
+    ({error} = await sb.from('reviews').insert({contractor_id: f.dataset.id, rating, body: $('#rb').value.trim() || null}));
+    busy(btn, false); if (!error) { rating = 0; return detailView(f.dataset.id); }
+  }
+  if (f.id === 'bizf') {
+    const row = {business:$('#b').value.trim(), trade:$('#t').value, phone:$('#ph').value.trim()||null, email:$('#ce').value.trim()||null, service_area:$('#sa').value.trim()||null, bio:$('#bio').value.trim()||null};
+    let res;
+    if (f.dataset.id) res = await sb.from('contractors').update(row).eq('id', f.dataset.id).select('id').single();
+    else res = await sb.from('contractors').insert({...row, church_id: church.id}).select('id').single();
+    error = res.error; busy(btn, false); if (!error) return detailView(res.data.id);
+  }
+  busy(btn, false);
+  if (error) return say(nice(error));
+  if (f.id === 'joinf' || f.id === 'startf') { location.hash = ''; route(); }
+});
+if (FC.ready) sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') route(); if (ev === 'PASSWORD_RECOVERY') { const p = prompt('Choose a new password (6+ characters)'); if (p) sb.auth.updateUser({password: p}).then(route); } });
+route();
+</script>
+</body>
+</html>
